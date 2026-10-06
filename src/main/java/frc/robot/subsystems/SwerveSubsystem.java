@@ -40,9 +40,14 @@ import swervelib.telemetry.SwerveDriveTelemetry.TelemetryVerbosity;
 import swervelib.parser.SwerveDriveConfiguration;
 import swervelib.parser.SwerveParser;
 
+/** 
+ * Classe de subsistema onde fazemos a ponte do nosso código para YAGSL
+ */
 public class SwerveSubsystem extends SubsystemBase {
+    // Objeto global da SwerveDrive (Classe YAGSL)
     private final SwerveDrive swerveDrive;
     
+    //Telemtry
     private final StructPublisher<Pose2d> poseVisionPublisher = 
       NetworkTableInstance.getDefault()
         .getStructTopic("PoseVision", Pose2d.struct)
@@ -54,15 +59,16 @@ public class SwerveSubsystem extends SubsystemBase {
         .publish();
 
     private double speedMultiplier = 1.0;
+    //Constantes 
+    private static final Translation2d BLUE_GOAL_CENTER = new Translation2d(4.625, 4.030);
+    private static final Translation2d RED_GOAL_CENTER = new Translation2d(11.920, 4.030);
 
-    private BooleanSupplier rejectVision = () -> false;
-
-    private static final Translation2d BLUE_HUB_CENTER = Constants.MapConstants.BLUE_HUB_CENTER;
-    private static final Translation2d RED_HUB_CENTER = Constants.MapConstants.RED_HUB_CENTER;
-
+    // Método construtor da classe
     public SwerveSubsystem(File directory) {
+        // Seta a telemetria como nível mais alto
         SwerveDriveTelemetry.verbosity = TelemetryVerbosity.HIGH;
 
+        // Acessa os arquivos do diretório .JSON
         try {
         swerveDrive = new SwerveParser(directory).createSwerveDrive(Constants.Dimensoes.MAX_SPEED);
         } catch (Exception e) {
@@ -71,18 +77,18 @@ public class SwerveSubsystem extends SubsystemBase {
         swerveDrive.setHeadingCorrection(Constants.SwerveConfigs.headingCorrection);
         swerveDrive.angularVelocityCorrection = SwerveConfigs.usarCorrecaoDesvioVelocidadeAngular;
         swerveDrive.angularVelocityCoefficient = SwerveConfigs.coeficienteCorecaoAngVel;
-        swerveDrive.setMotorIdleMode(true);
-
+        
         setupPathPlanner();
         //swerveDrive.stopOdometryThread();
     }
     
     @Override
     public void periodic() {
+      // Dentro da função periódica atualizamos nossa odometria
       swerveDrive.updateOdometry();
       posePublisher.set(getPose());
       SmartDashboard.putNumber("Pose/X", getPose().getX());
-      SmartDashboard.putNumber("Pose/Y", getPose().getY());
+      SmartDashboard.putNumber("Pose/X", getPose().getY());
 
 
      LimelightHelpers.SetRobotOrientation(
@@ -95,6 +101,7 @@ public class SwerveSubsystem extends SubsystemBase {
    
       boolean doRejectUpdate = false;
   
+  // se nossa velocidade angular for maior que 360 graus por segundo, ignore atualizações de visão
       if(Math.abs(
         swerveDrive.getGyro()
           .getYawAngularVelocity()
@@ -103,10 +110,7 @@ public class SwerveSubsystem extends SubsystemBase {
         doRejectUpdate = true;
       }
    
-      if(mt1 == null || mt1.tagCount == 0) {
-        doRejectUpdate = true;
-      }
-      if(rejectVision.getAsBoolean()) {
+      if(mt1.tagCount == 0) {
         doRejectUpdate = true;
       }
       if(!doRejectUpdate) {
@@ -121,22 +125,23 @@ public class SwerveSubsystem extends SubsystemBase {
       }
 
 }
-    // Câmera montada na turret: visão é descartada enquanto a condição for verdadeira
-    public void setVisionRejectCondition(BooleanSupplier condition) {
-      rejectVision = condition;
-    }
-
       public void setupPathPlanner() {
+    // Load the RobotConfig from the GUI settings. You should probably
+    // store this in your Constants file
     RobotConfig config;
     try
     {
       config = RobotConfig.fromGUISettings();
 
       final boolean enableFeedforward = true;
+      // Configure AutoBuilder last
       AutoBuilder.configure(
           this::getPose,
+          // Robot pose supplier
           this::resetOdometry,
+          // Method to reset odometry (will be called if your auto has a starting pose)
           this::getRobotVelocity,
+          // ChassisSpeeds supplier. MUST BE ROBOT RELATIVE
           (speedsRobotRelative, moduleFeedForwards) -> {
             if (enableFeedforward)
             {
@@ -150,9 +155,13 @@ public class SwerveSubsystem extends SubsystemBase {
               swerveDrive.setChassisSpeeds(speedsRobotRelative);
             }
           },
+          // Method that will drive the robot given ROBOT RELATIVE ChassisSpeeds. Also optionally outputs individual module feedforwards
           new PPHolonomicDriveController(
-          new PIDConstants(5,0,0),
-          new PIDConstants(5,0,0)
+              // PPHolonomicController is the built in path following controller for holonomic drive trains
+              new PIDConstants(5,0,0),
+              // Translation PID constants/
+              new PIDConstants(5,0,0)
+              // Rotation PID constants 
           ),
           config,
           // The robot configuration
@@ -184,6 +193,7 @@ public class SwerveSubsystem extends SubsystemBase {
                               DoubleSupplier headingY, BooleanSupplier boostSupplier, BooleanSupplier lowSupplier)
   {
     return run(() -> {
+      swerveDrive.setMotorIdleMode(true);
       double xInput = translationX.getAsDouble(); 
       double yInput = translationY.getAsDouble();
       double xHeading = headingX.getAsDouble();
@@ -193,29 +203,21 @@ public class SwerveSubsystem extends SubsystemBase {
       yInput = -yInput; 
       xHeading = -headingX.getAsDouble();
       yHeading = -headingY.getAsDouble();
-
-      // Na Red o piloto olha para -X do campo
-      if (isRedAlliance()) {
-        xInput = -xInput;
-        yInput = -yInput;
-        xHeading = -xHeading;
-        yHeading = -yHeading;
-      }
-
+        
       Translation2d inputs = new Translation2d(xInput , yInput);
       if(boostSupplier.getAsBoolean()){
-        inputs = SwerveMath.scaleTranslation(inputs, 1.4 * speedMultiplier);
+        inputs = SwerveMath.scaleTranslation(inputs, 0.4 * speedMultiplier);
       }else if(lowSupplier.getAsBoolean()){
-        inputs = SwerveMath.scaleTranslation(inputs, 0.3 * speedMultiplier);
+        inputs = SwerveMath.scaleTranslation(inputs, 0.4 * speedMultiplier);
       }else{
-        inputs = SwerveMath.scaleTranslation(inputs, 0.85 * speedMultiplier);
+        inputs = SwerveMath.scaleTranslation(inputs, 0.4 * speedMultiplier);
       }
 
       // Faz o robô se mover
       driveFieldOriented(swerveDrive.swerveController.getTargetSpeeds(inputs.getX(), inputs.getY(),
                                                                       xHeading,
                                                                       yHeading,
-                                                                      getHeading().getRadians(),
+                                                                      swerveDrive.getYaw().getRadians(),
                                                                       swerveDrive.getMaximumChassisVelocity()));
     });
   }
@@ -253,15 +255,9 @@ public class SwerveSubsystem extends SubsystemBase {
   public Command driveAlign0(DoubleSupplier translationX, DoubleSupplier translationY)
   {
     return run(() -> {
-      double xInput = Math.pow(translationX.getAsDouble(), 3);
-      double yInput = Math.pow(translationY.getAsDouble(), 3);
-      Rotation2d forward = Rotation2d.kZero;
-      if (isRedAlliance()) {
-        xInput = -xInput;
-        yInput = -yInput;
-        forward = Rotation2d.k180deg;
-      }
-      double omega = swerveDrive.swerveController.headingCalculate(this.getHeading().getRadians(), forward.getRadians());
+      double xInput = Math.pow(translationX.getAsDouble(), 3); 
+      double yInput = Math.pow(translationY.getAsDouble(), 3); 
+      double omega = swerveDrive.swerveController.headingCalculate(this.getHeading().getRadians(), Rotation2d.fromDegrees(0).getRadians());
       // Faz o robô se mover
       swerveDrive.drive(new Translation2d(
         xInput * swerveDrive.getMaximumChassisVelocity(),
@@ -273,24 +269,25 @@ public class SwerveSubsystem extends SubsystemBase {
 
   public Command driveAlignToHub(DoubleSupplier translationX, DoubleSupplier translationY){
     return run(() -> {
-      double xInput = translationX.getAsDouble();
+      var alliance = DriverStation.getAlliance();
+      double xInput = translationX.getAsDouble(); 
       double yInput = translationY.getAsDouble();
 
       xInput = -xInput;
       yInput = -yInput;
 
-      Translation2d hub = getHubPosition();
-      if (isRedAlliance()) {
-        xInput = -xInput;
-        yInput = -yInput;
-      }
-
       Translation2d inputs = new Translation2d(xInput , yInput);
       inputs = SwerveMath.scaleTranslation(inputs, 0.3 * speedMultiplier);
 
-      // Frente do robô apontada para o Hub
-      Rotation2d targetAngle = hub.minus(getPose().getTranslation()).getAngle();
-
+      Rotation2d targetAngle;
+      if(getPose().getX() > 8.2){
+        targetAngle = getPose().getTranslation().minus(RED_GOAL_CENTER).getAngle();
+        
+      }else{
+        targetAngle = getPose().getTranslation().minus(BLUE_GOAL_CENTER).getAngle();
+        targetAngle = targetAngle.plus(Rotation2d.k180deg);
+      };
+      
       double omega = swerveDrive.swerveController.headingCalculate(this.getHeading().getRadians(), targetAngle.getRadians());
 
       swerveDrive.drive(new Translation2d(inputs.getX() * swerveDrive.getMaximumChassisVelocity(),
@@ -352,32 +349,9 @@ public class SwerveSubsystem extends SubsystemBase {
     return swerveDrive.getSwerveController();
   }
 
-  // Ângulo atual do robô no campo (heading da odometria, o mesmo usado pelo YAGSL no field oriented)
+  // Ângulo atual do robô
   public Rotation2d getHeading() {
-    return swerveDrive.getOdometryHeading();
-  }
-
-  public boolean isRedAlliance() {
-    return DriverStation.getAlliance()
-      .filter(a -> a == Alliance.Red)
-      .isPresent();
-  }
-
-  // Hub da própria alliance (Blue enquanto a alliance não for conhecida)
-  public Translation2d getHubPosition() {
-    return isRedAlliance() ? RED_HUB_CENTER : BLUE_HUB_CENTER;
-  }
-
-  // Robô de costas para o piloto: 0° na Blue, 180° na Red
-  public void zeroHeading() {
-    Rotation2d forward = isRedAlliance() ? Rotation2d.k180deg : Rotation2d.kZero;
-    resetOdometry(new Pose2d(getPose().getTranslation(), forward));
-    holdCurrentHeading();
-  }
-
-  // Evita que o joystick de heading gire o robô para um ângulo antigo
-  public void holdCurrentHeading() {
-    swerveDrive.swerveController.lastAngleScalar = getHeading().getRadians();
+    return swerveDrive.getYaw();
   }
 
   // Reseta a odometria para uma posição indicada (Usado no autônomo)

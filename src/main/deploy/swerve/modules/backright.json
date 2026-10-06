@@ -15,10 +15,10 @@
     "canbus": null
   },
   "inverted": {
-    "drive": true,
+    "drive": false,
     "angle": true
   },
-  "absoluteEncoderOffset": 163.60043334960938,
+  "absoluteEncoderOffset": 164.65512084960938,
   "location": {
     "front": -11.3,
     "left": -11.3

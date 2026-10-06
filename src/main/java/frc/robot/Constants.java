@@ -2,19 +2,24 @@ package frc.robot;
 
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.geometry.Translation3d;
-import edu.wpi.first.math.util.Units;
 import swervelib.math.Matter;
 import swervelib.math.SwerveMath;
 
 public final class Constants {
+  // Aqui temos várias constantes referentes as demais áreas do robô
+    
   public static final class Dimensoes {
+    // Tempo de loop (sparkMax + normal = 130ms)
     public static final double LOOP_TIME = 0.13;
-    public static final double ROBOT_MASS = 45;
+    // Massa do robô *DEVE SER CONFIGURADO PARA O SEU ROBÔ*
+    public static final double ROBOT_MASS = 25;
+    //Velocidade máxima *DEVE SER CONFIGURADO PARA O SEU ROBÔ*
     public static final double MAX_SPEED = 2.0;
-    private static final Translation2d FURTHEST_MODULE_POSE = new Translation2d(Units.inchesToMeters(11.3), Units.inchesToMeters(11.3));
+    //Posição do módulo mais longe *COLOQUE OS MESMOS VALORES DO JSON*
+    private static final Translation2d FURTHEST_MODULE_POSE = new Translation2d(MAX_SPEED, LOOP_TIME);
     public static final double MAX_ANGULAR_SPEED = SwerveMath.calculateMaxAngularVelocity(MAX_SPEED, FURTHEST_MODULE_POSE.getX(), FURTHEST_MODULE_POSE.getY());
 
-    //Posições do centro de massa
+    //Posições do centro de massa *DEVE SER CONFIGURADO PARA SEU ROBÔ*
     private static final double xMass = 0;
     private static final double yMass = 0;
     private static final double zMass = .08;
@@ -23,12 +28,15 @@ public final class Constants {
     public static final Matter CHASSIS = new Matter(new Translation3d(xMass, yMass, (zMass)), ROBOT_MASS);
    }
 
+    // Contem a porta em que o controle está
     public static final class Controle {
+      // Porta do controle
       public static final int xboxControle = 0;
 
       public static final int xboxControleSub = 1;
       
-      public static final double DEADBAND = 0.1;
+      // Deadband do controle
+      public static final double DEADBAND = 0.9;
     }
 
     public static final class SwerveConfigs {
@@ -47,13 +55,5 @@ public final class Constants {
       public static final boolean usarCorrecaoDesvioVelocidadeAngular = false;
       // constante que corrije o skew (de -0.15 - 0.15) ESSA VARIÁVEL DEVE SER TUNADA PARA SEU ROBÔ
       public static final double coeficienteCorecaoAngVel = 4;
-    }
-
-    public static final class MapConstants {
-      public static final Translation2d BLUE_HUB_CENTER = new Translation2d(4.625, 4.030);
-      public static final Translation2d RED_HUB_CENTER = new Translation2d(11.920, 4.030);
-
-      public static final Translation2d BLUE_TOWER = new Translation2d(1.0, 3.7);
-      public static final Translation2d RED_TOWER = new Translation2d(15.5, 4.3);
     }
 }
