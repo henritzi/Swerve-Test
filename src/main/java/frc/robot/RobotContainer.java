@@ -22,14 +22,12 @@ import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
-import edu.wpi.first.wpilibj2.command.button.JoystickButton;
-import edu.wpi.first.wpilibj2.command.button.Trigger;
 
 public class RobotContainer {
   private SwerveSubsystem swerve = new SwerveSubsystem(new File(Filesystem.getDeployDirectory(), "swerve"));
   private final SendableChooser<Command> autoChooser;
 
-  private final XboxController pilotoSub = new XboxController(1);
+  private final XboxController controleXbox2 = new XboxController(Controle.xboxControleSub);
 
   private CommandXboxController controleXbox = new CommandXboxController(Controle.xboxControle);
 
@@ -39,8 +37,8 @@ public class RobotContainer {
     swerve.setDefaultCommand(swerve.driveCommandAlinharComJoystick(
       () -> MathUtil.applyDeadband(controleXbox.getLeftY(), Constants.Controle.DEADBAND),
       () -> MathUtil.applyDeadband(controleXbox.getLeftX(), Constants.Controle.DEADBAND),
-      () -> MathUtil.applyDeadband(controleXbox.getRightX(), Constants.Controle.DEADBAND),
-      () -> MathUtil.applyDeadband(controleXbox.getRightY(), Constants.Controle.DEADBAND),
+      () -> controleXbox.getRightX(),
+      () -> controleXbox.getRightY(),
       () -> controleXbox.rightBumper().getAsBoolean(),
       () -> controleXbox.leftBumper().getAsBoolean()));
 

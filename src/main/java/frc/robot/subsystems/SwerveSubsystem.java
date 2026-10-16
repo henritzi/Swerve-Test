@@ -206,11 +206,11 @@ public class SwerveSubsystem extends SubsystemBase {
         
       Translation2d inputs = new Translation2d(xInput , yInput);
       if(boostSupplier.getAsBoolean()){
-        inputs = SwerveMath.scaleTranslation(inputs, 0.4 * speedMultiplier);
+        inputs = SwerveMath.scaleTranslation(inputs, 1.4 * speedMultiplier);
       }else if(lowSupplier.getAsBoolean()){
-        inputs = SwerveMath.scaleTranslation(inputs, 0.4 * speedMultiplier);
+        inputs = SwerveMath.scaleTranslation(inputs, 0.2 * speedMultiplier);
       }else{
-        inputs = SwerveMath.scaleTranslation(inputs, 0.4 * speedMultiplier);
+        inputs = SwerveMath.scaleTranslation(inputs, 0.8 * speedMultiplier);
       }
 
       // Faz o robô se mover

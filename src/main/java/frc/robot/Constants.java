@@ -36,7 +36,7 @@ public final class Constants {
       public static final int xboxControleSub = 1;
       
       // Deadband do controle
-      public static final double DEADBAND = 0.9;
+      public static final double DEADBAND = 0.5;
     }
 
     public static final class SwerveConfigs {

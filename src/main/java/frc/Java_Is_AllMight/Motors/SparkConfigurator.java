@@ -3,8 +3,8 @@ package frc.Java_Is_AllMight.Motors;
 import com.revrobotics.spark.SparkFlex;
 import com.revrobotics.spark.SparkMax;
 
-import com.revrobotics.spark.SparkBase.PersistMode;
-import com.revrobotics.spark.SparkBase.ResetMode;
+import com.revrobotics.PersistMode;
+import com.revrobotics.ResetMode;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
 
 import com.revrobotics.spark.config.SparkBaseConfig;
@@ -12,13 +12,11 @@ import com.revrobotics.spark.config.SparkFlexConfig;
 import com.revrobotics.spark.config.SparkMaxConfig;
 
 import edu.wpi.first.wpilibj.motorcontrol.PWMSparkMax;
-import edu.wpi.first.wpilibj.motorcontrol.MotorController;
 
 import frc.Java_Is_AllMight.Control.PIDConfig;
 
 public class SparkConfigurator {
 
-  // "API" publica
   public static SparkMax createSparkMax(
     int id, 
     MotorType motorType, 
@@ -85,6 +83,16 @@ public class SparkConfigurator {
     motor.configure(config, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters);
   }
 
+  public static void configureSoftLimitSparkMax(SparkMax motor, double reverseLimit, double forwardLimit) {
+    SparkMaxConfig config = new SparkMaxConfig();
+    config.softLimit
+      .forwardSoftLimit(forwardLimit)
+      .forwardSoftLimitEnabled(true)
+      .reverseSoftLimit(reverseLimit)
+      .reverseSoftLimitEnabled(true);
+    motor.configure(config, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters);
+  }
+
   public static SparkFlex createSparkFlex(
     int id, 
     MotorType motorType, 
@@ -103,8 +111,8 @@ public class SparkConfigurator {
     
     motor.configure(
       config,
-      ResetMode.kNoResetSafeParameters,
-      PersistMode.kPersistParameters 
+      ResetMode.kResetSafeParameters,
+      PersistMode.kPersistParameters
     );
 
     return motor;
@@ -139,7 +147,6 @@ public class SparkConfigurator {
     motor.configure(config, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters);
   }
 
-  //Implementação interna 
   private static void applyCommonConfig(
     SparkBaseConfig config, 
     PIDConfig pidConfig, 
@@ -152,12 +159,13 @@ public class SparkConfigurator {
   ) {
     
     if(pidConfig != null){
-      config.closedLoop.pidf(
-        pidConfig.kP, 
-        pidConfig.kI, 
-        pidConfig.kD, 
-        pidConfig.kF
+      config.closedLoop.pid(
+        pidConfig.kP,
+        pidConfig.kI,
+        pidConfig.kD
       );
+      
+      config.closedLoop.feedForward.kV(pidConfig.kF);
       config.closedLoop.iZone(pidConfig.iZone);
       config.closedLoop.outputRange(outMin, outMax);   
     }
